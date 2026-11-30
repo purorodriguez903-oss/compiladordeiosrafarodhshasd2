@@ -5,15 +5,53 @@
  */
 
 const http = require('http');
+const https = require('https');
 
 const PORT = process.env.PORT || 3000;
 const OWNER_PHONE = '+12546121399';
+const CRM_WEBHOOK_URL = process.env.CRM_WEBHOOK_URL || 'https://rodriguezlawncare.xyz/api/webhook/vapi';
+
+function forwardToCrm(rawBody) {
+  return new Promise((resolve) => {
+    try {
+      const target = new URL(CRM_WEBHOOK_URL);
+      const transport = target.protocol === 'https:' ? https : http;
+      const req = transport.request(
+        target,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Content-Length': Buffer.byteLength(rawBody)
+          },
+          timeout: 8000
+        },
+        (resp) => {
+          resp.on('data', () => {});
+          resp.on('end', () => {
+            console.log(`[CRM SYNC] Sent to ${CRM_WEBHOOK_URL} (HTTP ${resp.statusCode})`);
+            resolve();
+          });
+        }
+      );
+      req.on('error', (err) => {
+        console.error(`[CRM SYNC] Error forwarding to ${CRM_WEBHOOK_URL}:`, err.message);
+        resolve();
+      });
+      req.write(rawBody);
+      req.end();
+    } catch (err) {
+      console.error('[CRM SYNC] Invalid CRM_WEBHOOK_URL:', err.message);
+      resolve();
+    }
+  });
+}
 
 const server = http.createServer(async (req, res) => {
   if (req.method === 'POST' && req.url === '/webhook/call-finished') {
     let body = '';
     req.on('data', chunk => { body += chunk; });
-    req.on('end', () => {
+    req.on('end', async () => {
       try {
         const payload = JSON.parse(body);
         const messageType = payload.message?.type || payload.type;
@@ -38,6 +76,9 @@ const server = http.createServer(async (req, res) => {
           if (recordingUrl) console.log(`🎙️ Recording: ${recordingUrl}`);
           console.log('==================================================');
           
+          // Forward to main Rodriguez LawnCare backend so it appears in iOS App + Discord
+          await forwardToCrm(body);
+
           // Formatted email / alert message sent ONCE per call:
           const emailSubject = `🌱 Nueva Orden / Llamada de ${customerPhone} - Rodriguez LawnCare`;
           const emailBody = `Resumen de Llamada Finalizada:\n\n` +

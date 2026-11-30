@@ -1738,6 +1738,328 @@ async def forward_lead_to_discord(name, phone, services, address, date_val, time
     except Exception as e:
         print(f"⚠️ Error enviando lead a Discord: {e}")
 
+def _persist_new_lead(
+    name,
+    phone,
+    services,
+    address="Por coordinar por llamada/mensaje",
+    date_val="Lo antes posible",
+    time_val="Horario habitual",
+    frequency="No especificada",
+    description="",
+    source="Quick 1-Minute Estimate (Web)",
+    status="pending",
+    estimated_amount=0.0,
+    notes="",
+    photos_raw=None,
+    extra_fields=None,
+    discord_description=None,
+):
+    """Persists a new lead to leads.json, updates analytics, and notifies Discord."""
+    leads = load_leads()
+    lead_id = int(time.time() * 1000)
+    # Ensure monotonic unique ID even if two leads arrive in the same millisecond
+    existing_ids = {l.get("id") for l in leads}
+    while lead_id in existing_ids:
+        lead_id += 1
+
+    saved_photos = save_lead_photos(photos_raw or [], lead_id)
+    services_list = services if isinstance(services, list) else [str(services)]
+    services_list = [str(s).strip() for s in services_list if str(s).strip()] or ["Lawn Mowing & Edging"]
+
+    new_lead = {
+        "photos": saved_photos,
+        "id": lead_id,
+        "created_at": int(time.time()),
+        "date_str": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()),
+        "name": (str(name).strip() or "Cliente"),
+        "phone": (str(phone).strip() or "No proporcionado"),
+        "services": services_list,
+        "address": address,
+        "date": date_val,
+        "time": time_val,
+        "frequency": frequency,
+        "description": description,
+        "source": source,
+        "status": status,
+        "estimated_amount": float(estimated_amount or 0.0),
+        "notes": notes,
+    }
+    if extra_fields and isinstance(extra_fields, dict):
+        new_lead.update(extra_fields)
+
+    leads.insert(0, new_lead)
+    save_leads(leads)
+
+    analytics = load_analytics()
+    analytics["quotes_submitted"] = analytics.get("quotes_submitted", 0) + 1
+    tot = analytics.get("total_visits", 0)
+    quotes = analytics.get("quotes_submitted", 0)
+    analytics["conversion_rate"] = f"{(quotes / tot * 100):.1f}%" if tot > 0 else "0.0%"
+    save_analytics(analytics)
+
+    asyncio.create_task(
+        forward_lead_to_discord(
+            new_lead["name"],
+            new_lead["phone"],
+            services_list,
+            address,
+            date_val,
+            time_val,
+            frequency,
+            discord_description if discord_description is not None else description,
+            source,
+            saved_photos=saved_photos,
+        )
+    )
+    return new_lead
+
+
+def _parse_vapi_summary_fields(summary, transcript=""):
+    """Extracts structured customer fields from Vapi call summary/transcript."""
+    extracted = {}
+    text = summary or ""
+
+    field_patterns = {
+        "name": r"(?:Customer Name|Caller Name|Nombre(?:\s+del\s+Cliente)?)\s*:\s*(.+)",
+        "address": r"(?:Property Address(?:\s*&\s*City)?|Address|Direcci[oó]n(?:\s+y\s+Ciudad)?)\s*:\s*(.+)",
+        "services": r"(?:Services?(?:\s+Requested|\s+Needed)?|Servicios?(?:\s+Solicitados)?)\s*:\s*(.+)",
+        "datetime": r"(?:Preferred Date(?:\s*&\s*Time)?|Date\s*&\s*Time|Fecha(?:\s+y\s+Hora)?)\s*:\s*(.+)",
+        "notes": r"(?:Notes?|Notas?)\s*:\s*(.+)",
+        "phone": r"(?:Customer Phone|Phone(?:\s+Number)?|Tel[eé]fono)\s*:\s*(.+)",
+    }
+    for key, pattern in field_patterns.items():
+        m = re.search(pattern, text, re.IGNORECASE)
+        if m:
+            val = m.group(1).strip().strip("-•* ")
+            if val and val.lower() not in {"n/a", "none", "unknown", "no proporcionado"}:
+                extracted[key] = val
+
+    if "phone" not in extracted:
+        phone_match = re.search(r"(\+?1?[-.\s]?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4})", f"{text}\n{transcript}")
+        if phone_match:
+            extracted["phone"] = phone_match.group(1).strip()
+
+    return extracted
+
+
+async def _forward_vapi_to_make(payload):
+    """Optionally forwards Vapi webhook payload to Make.com/Gmail if MAKE_WEBHOOK_URL is set."""
+    make_url = get_env_var("MAKE_WEBHOOK_URL", "").strip()
+    if not make_url:
+        return
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.post(make_url, json=payload, timeout=aiohttp.ClientTimeout(total=10)) as resp:
+                print(f"📧 [VAPI->MAKE] Reenviado a Make.com (HTTP {resp.status})")
+    except Exception as e:
+        print(f"⚠️ [VAPI->MAKE] Error reenviando a Make.com: {e}")
+
+
+def _build_vapi_call_lead_payload(msg, payload):
+    """Normalizes a Vapi end-of-call-report or custom call JSON into lead fields."""
+    call_obj = msg.get("call") or payload.get("call") or {}
+    analysis = msg.get("analysis") or payload.get("analysis") or {}
+    structured = analysis.get("structuredData") or msg.get("structuredData") or {}
+    artifact = msg.get("artifact") or payload.get("artifact") or {}
+
+    call_id = call_obj.get("id") or msg.get("callId") or payload.get("call_id") or ""
+    summary = msg.get("summary") or analysis.get("summary") or payload.get("summary") or ""
+    transcript = msg.get("transcript") or artifact.get("transcript") or payload.get("transcript") or ""
+    recording_url = msg.get("recordingUrl") or artifact.get("recordingUrl") or payload.get("recordingUrl") or ""
+    duration_sec = msg.get("durationSeconds") or payload.get("durationSeconds")
+
+    customer_obj = call_obj.get("customer") or msg.get("customer") or payload.get("customer") or {}
+    raw_phone = (
+        structured.get("customer_phone")
+        or payload.get("customer_phone")
+        or payload.get("phone")
+        or customer_obj.get("number")
+        or ""
+    )
+
+    parsed = _parse_vapi_summary_fields(summary, transcript)
+    name = (
+        structured.get("customer_name")
+        or payload.get("customer_name")
+        or payload.get("name")
+        or parsed.get("name")
+        or (f"Llamada IA ({raw_phone})" if raw_phone else "Cliente Llamada IA")
+    )
+    phone = str(raw_phone or parsed.get("phone") or "No proporcionado").strip()
+
+    city = structured.get("city") or payload.get("city") or ""
+    address = (
+        structured.get("address")
+        or payload.get("address")
+        or parsed.get("address")
+        or "Por coordinar por llamada"
+    )
+    if city and city.lower() not in address.lower() and city.lower() != "other":
+        address = f"{address}, {city}"
+
+    raw_services = (
+        structured.get("services_needed")
+        or payload.get("services_needed")
+        or payload.get("services")
+    )
+    if isinstance(raw_services, list) and raw_services:
+        services = [str(s).strip() for s in raw_services if str(s).strip()]
+    elif isinstance(raw_services, str) and raw_services.strip():
+        services = [s.strip() for s in re.split(r"[,;/]+", raw_services) if s.strip()]
+    elif parsed.get("services"):
+        services = [s.strip() for s in re.split(r"[,;/]+", parsed["services"]) if s.strip()]
+    else:
+        services = ["AI Phone Quote Request"]
+
+    date_val = structured.get("preferred_date") or payload.get("preferred_date") or parsed.get("datetime") or "Por confirmar"
+    time_val = structured.get("preferred_time") or payload.get("preferred_time") or "Horario regular"
+
+    note_parts = []
+    if summary:
+        note_parts.append(f"Resumen IA: {summary}")
+    elif parsed.get("notes"):
+        note_parts.append(f"Notas: {parsed['notes']}")
+    if duration_sec is not None:
+        try:
+            note_parts.append(f"Duración: {int(round(float(duration_sec)))}s")
+        except (ValueError, TypeError):
+            pass
+    if recording_url:
+        note_parts.append(f"Grabación: {recording_url}")
+
+    description = summary.strip() if summary else (parsed.get("notes") or "Cliente atendido por Asistente Telefónico IA")
+    notes = "\n".join(note_parts)
+
+    extra_fields = {"vapi_call_id": call_id} if call_id else {}
+    if recording_url:
+        extra_fields["recording_url"] = recording_url
+
+    return {
+        "call_id": call_id,
+        "name": name,
+        "phone": phone,
+        "services": services,
+        "address": address,
+        "date_val": date_val,
+        "time_val": time_val,
+        "description": description,
+        "notes": notes,
+        "extra_fields": extra_fields,
+    }
+
+
+async def handle_vapi_webhook(request):
+    """Receives Vapi.ai / Make.com call webhooks and saves finished calls for iOS App + Discord."""
+    try:
+        payload = await request.json()
+        msg = payload.get("message") if isinstance(payload.get("message"), dict) else payload
+        message_type = (msg.get("type") or payload.get("type") or "").strip()
+
+        # Ignore noisy live-call events so we never create spam leads mid-call
+        ignored_types = {
+            "transcript",
+            "conversation-update",
+            "speech-update",
+            "status-update",
+            "model-output",
+            "hang",
+            "user-interrupted",
+            "voice-input",
+        }
+        if message_type in ignored_types:
+            return cors_json_response({"success": True, "status": "ignored", "event": message_type})
+
+        # Handle live Vapi tool calls (save_lead) if enabled on the assistant
+        if message_type in {"tool-calls", "function-call"}:
+            call_obj = msg.get("call") or payload.get("call") or {}
+            call_id = call_obj.get("id") or ""
+            tool_calls = msg.get("toolCalls") or msg.get("toolCallList") or []
+            if not tool_calls and msg.get("functionCall"):
+                fc = msg["functionCall"]
+                tool_calls = [{"id": fc.get("id", "tool-1"), "function": fc}]
+
+            results = []
+            for tc in tool_calls:
+                tc_id = tc.get("id", "tool-1")
+                fn = tc.get("function") or {}
+                fn_name = fn.get("name") or tc.get("name") or ""
+                args = fn.get("arguments") or tc.get("arguments") or {}
+                if isinstance(args, str):
+                    try:
+                        args = json.loads(args)
+                    except Exception:
+                        args = {}
+
+                if fn_name == "save_lead":
+                    city = args.get("city", "")
+                    addr = args.get("address", "Por coordinar por llamada")
+                    if city and city.lower() not in addr.lower() and city.lower() != "other":
+                        addr = f"{addr}, {city}"
+                    lead_data = _persist_new_lead(
+                        name=args.get("customer_name", "Cliente Llamada IA"),
+                        phone=args.get("customer_phone") or (call_obj.get("customer") or {}).get("number") or "No proporcionado",
+                        services=args.get("services_needed", ["Lawn Care"]),
+                        address=addr,
+                        date_val=args.get("preferred_date", "Por confirmar"),
+                        time_val=args.get("preferred_time", "Horario regular"),
+                        frequency="Por coordinar",
+                        description=args.get("notes") or "Lead guardado en vivo por Asistente Telefónico IA",
+                        source="AI Phone Receptionist (Vapi)",
+                        notes=args.get("notes", ""),
+                        extra_fields={"vapi_call_id": call_id} if call_id else None,
+                    )
+                    print(f"📞 [VAPI TOOL save_lead] Cliente guardado: {lead_data['name']} | {lead_data['phone']}")
+                    results.append({"toolCallId": tc_id, "result": "Lead saved and sent to owner app."})
+                else:
+                    results.append({"toolCallId": tc_id, "result": "OK"})
+
+            return cors_json_response({"results": results})
+
+        # Handle end-of-call-report OR direct flat webhook payload from Make.com
+        if message_type == "end-of-call-report" or not message_type:
+            info = _build_vapi_call_lead_payload(msg, payload)
+            call_id = info["call_id"]
+
+            # If save_lead already created this call's lead, enrich it with final summary/recording instead of duplicating
+            if call_id:
+                leads = load_leads()
+                for existing in leads:
+                    if existing.get("vapi_call_id") == call_id:
+                        if info["notes"]:
+                            existing["notes"] = info["notes"]
+                        if info["description"] and "en vivo" in existing.get("description", ""):
+                            existing["description"] = info["description"]
+                        if info["extra_fields"].get("recording_url"):
+                            existing["recording_url"] = info["extra_fields"]["recording_url"]
+                        save_leads(leads)
+                        print(f"📞 [VAPI REPORT] Lead actualizado con resumen/grabación (call_id={call_id})")
+                        asyncio.create_task(_forward_vapi_to_make(payload))
+                        return cors_json_response({"success": True, "deduplicated": True, "lead": existing})
+
+            new_lead = _persist_new_lead(
+                name=info["name"],
+                phone=info["phone"],
+                services=info["services"],
+                address=info["address"],
+                date_val=info["date_val"],
+                time_val=info["time_val"],
+                frequency="Por coordinar",
+                description=info["description"],
+                source="AI Phone Receptionist (Vapi)",
+                notes=info["notes"],
+                extra_fields=info["extra_fields"],
+            )
+            print(f"📞 [VAPI CALL FINISHED] Nuevo cliente guardado para App + Web: {new_lead['name']} | {new_lead['phone']}")
+            asyncio.create_task(_forward_vapi_to_make(payload))
+            return cors_json_response({"success": True, "message": "AI call lead saved", "lead": new_lead})
+
+        return cors_json_response({"success": True, "status": "ignored", "event": message_type})
+    except Exception as e:
+        print(f"❌ Error procesando webhook Vapi: {e}")
+        return cors_json_response({"success": False, "error": str(e)}, status=400)
+
+
 async def handle_lead_submission(request):
     """Handles lead form submissions from the website and saves to leads.json + Discord."""
     try:
@@ -1754,43 +2076,18 @@ async def handle_lead_submission(request):
 
         print(f"📥 [LEAD RECIBIDO] De: {name} | Tel: {phone} | Origen: {source}")
 
-        # Persist to leads.json
-        leads = load_leads()
-        lead_id = int(time.time() * 1000)
-        photos_raw = data.get("photos", [])
-        saved_photos = save_lead_photos(photos_raw, lead_id)
-
-        new_lead = {
-            "photos": saved_photos,
-            "id": lead_id,
-            "created_at": int(time.time()),
-            "date_str": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()),
-            "name": name,
-            "phone": phone,
-            "services": services if isinstance(services, list) else [str(services)],
-            "address": address,
-            "date": date_val,
-            "time": time_val,
-            "frequency": frequency,
-            "description": description,
-            "source": source,
-            "status": "pending",
-            "estimated_amount": 0.0,
-            "notes": ""
-        }
-        leads.insert(0, new_lead)
-        save_leads(leads)
-
-        # Update real analytics
-        analytics = load_analytics()
-        analytics["quotes_submitted"] = analytics.get("quotes_submitted", 0) + 1
-        tot = analytics.get("total_visits", 0)
-        quotes = analytics.get("quotes_submitted", 0)
-        analytics["conversion_rate"] = f"{(quotes / tot * 100):.1f}%" if tot > 0 else "0.0%"
-        save_analytics(analytics)
-
-        # Notify Discord asynchronously
-        asyncio.create_task(forward_lead_to_discord(name, phone, services, address, date_val, time_val, frequency, description, source, saved_photos=saved_photos))
+        new_lead = _persist_new_lead(
+            name=name,
+            phone=phone,
+            services=services,
+            address=address,
+            date_val=date_val,
+            time_val=time_val,
+            frequency=frequency,
+            description=description,
+            source=source,
+            photos_raw=data.get("photos", []),
+        )
 
         return cors_json_response({"success": True, "message": "Lead received and saved", "lead": new_lead})
     except Exception as e:
@@ -1824,41 +2121,22 @@ async def handle_api_create_lead(request):
         estimated_amount = float(data.get("estimated_amount", 0.0) or 0.0)
         notes = data.get("notes", "")
 
-        leads = load_leads()
-        lead_id = int(time.time() * 1000)
-        photos_raw = data.get("photos", [])
-        saved_photos = save_lead_photos(photos_raw, lead_id)
-        new_lead = {
-            "photos": saved_photos,
-            "id": lead_id,
-            "created_at": int(time.time()),
-            "date_str": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()),
-            "name": name,
-            "phone": phone,
-            "services": services if isinstance(services, list) else [str(services)],
-            "address": address,
-            "date": date_val,
-            "time": time_val,
-            "frequency": frequency,
-            "description": description,
-            "source": source,
-            "status": status,
-            "estimated_amount": estimated_amount,
-            "notes": notes
-        }
-        leads.insert(0, new_lead)
-        save_leads(leads)
-
-        # Update real analytics
-        analytics = load_analytics()
-        analytics["quotes_submitted"] = analytics.get("quotes_submitted", 0) + 1
-        tot = analytics.get("total_visits", 0)
-        quotes = analytics.get("quotes_submitted", 0)
-        analytics["conversion_rate"] = f"{(quotes / tot * 100):.1f}%" if tot > 0 else "0.0%"
-        save_analytics(analytics)
-
-        # Notify Discord as well
-        asyncio.create_task(forward_lead_to_discord(name, phone, services, address, date_val, time_val, frequency, f"[App] {description}", source))
+        new_lead = _persist_new_lead(
+            name=name,
+            phone=phone,
+            services=services,
+            address=address,
+            date_val=date_val,
+            time_val=time_val,
+            frequency=frequency,
+            description=description,
+            source=source,
+            status=status,
+            estimated_amount=estimated_amount,
+            notes=notes,
+            photos_raw=data.get("photos", []),
+            discord_description=f"[App] {description}",
+        )
 
         return cors_json_response({"success": True, "lead": new_lead})
     except Exception as e:
@@ -3747,8 +4025,10 @@ def create_web_app():
     app.router.add_get('/google-review', handle_google_review_redirect)
     app.router.add_get('/maps', handle_google_review_redirect)
 
-    # Lead Submission (Web form)
+    # Lead Submission (Web form & AI Voice Webhook)
     app.router.add_post('/api/lead', handle_lead_submission)
+    app.router.add_post('/api/webhook/vapi', handle_vapi_webhook)
+    app.router.add_post('/webhook/call-finished', handle_vapi_webhook)
 
     # 100% Online OTA & Cloud App Portal
     app.router.add_post('/api/ipa/send-discord', handle_send_ipa_discord)
