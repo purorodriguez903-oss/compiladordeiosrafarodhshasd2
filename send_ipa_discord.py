@@ -26,31 +26,9 @@ if os.path.exists(cloud_cfg_path):
         pass
 
 IPA_CANDIDATES = [
-    os.path.join(BASE_DIR, "version ultima", f"RodriguezLawnCare_version_ultima_{build_num}.ipa"),
-    os.path.join(BASE_DIR, "version ultima", f"RodriguezLawnCare_version_ultima_xd_{build_num}.ipa"),
-    os.path.join(BASE_DIR, "version ultima", "rodriguezlawncareios.ipa"),
-    os.path.join(BASE_DIR, "RodriguezLawnCareIosAPP", "version ultima", f"RodriguezLawnCare_version_ultima_{build_num}.ipa"),
-    os.path.join(BASE_DIR, "RodriguezLawnCareIosAPP", "version ultima", f"RodriguezLawnCare_version_ultima_xd_{build_num}.ipa"),
-    os.path.join(BASE_DIR, "ultima actu", f"RodriguezLawnCare_version_ultima_xd_{build_num}.ipa"),
-    os.path.join(BASE_DIR, "ultima actu", f"RodriguezLawnCare_v{version_str}_Build{build_num}.ipa"),
-    os.path.join(BASE_DIR, "ultima actu", "rodriguezlawncareios.ipa"),
-    os.path.join(BASE_DIR, "ultima actu", "RodriguezLawnCare.ipa"),
-    os.path.join(BASE_DIR, "ipa nuevo", f"RodriguezLawnCare_version_ultima_xd_{build_num}.ipa"),
-    os.path.join(BASE_DIR, "ipa nuevo", f"RodriguezLawnCare_v{version_str}_Build{build_num}.ipa"),
-    os.path.join(BASE_DIR, "ipa online", f"RodriguezLawnCare_version_ultima_xd_{build_num}.ipa"),
-    os.path.join(BASE_DIR, "ipa online", f"RodriguezLawnCare_v{version_str}_Build{build_num}.ipa"),
-    os.path.join(BASE_DIR, "ipa here", f"RodriguezLawnCare_version_ultima_xd_{build_num}.ipa"),
-    os.path.join(BASE_DIR, "ipa here", f"RodriguezLawnCare_v{version_str}_Build{build_num}.ipa"),
-    os.path.join(BASE_DIR, "ipa nuevo", "rodriguezlawncareios.ipa"),
-    os.path.join(BASE_DIR, "ipa online", "rodriguezlawncareios.ipa"),
-    os.path.join(BASE_DIR, "RodriguezLawnCareIosAPP", "ultima actu", f"RodriguezLawnCare_version_ultima_xd_{build_num}.ipa"),
-    os.path.join(BASE_DIR, "RodriguezLawnCareIosAPP", "ultima actu", f"RodriguezLawnCare_v{version_str}_Build{build_num}.ipa"),
-    os.path.join(BASE_DIR, "RodriguezLawnCareIosAPP", "ipa nuevo", f"RodriguezLawnCare_version_ultima_xd_{build_num}.ipa"),
-    os.path.join(BASE_DIR, "RodriguezLawnCareIosAPP", "ipa nuevo", f"RodriguezLawnCare_v{version_str}_Build{build_num}.ipa"),
-    os.path.join(BASE_DIR, "RodriguezLawnCareIosAPP", "ipa online", f"RodriguezLawnCare_version_ultima_xd_{build_num}.ipa"),
-    os.path.join(BASE_DIR, "RodriguezLawnCareIosAPP", "ipa online", f"RodriguezLawnCare_v{version_str}_Build{build_num}.ipa"),
-    os.path.join(BASE_DIR, "RodriguezLawnCareIosAPP", "ipa here", f"RodriguezLawnCare_version_ultima_xd_{build_num}.ipa"),
-    os.path.join(BASE_DIR, "RodriguezLawnCareIosAPP", "ipa here", f"RodriguezLawnCare_v{version_str}_Build{build_num}.ipa"),
+    os.path.join(BASE_DIR, "ultima actu rafa xd ipa", f"RodriguezLawnCare_v{version_str}_Build{build_num}.ipa"),
+    os.path.join(BASE_DIR, "ultima actu rafa xd ipa", "rodriguezlawncareios.ipa"),
+    os.path.join(BASE_DIR, "ultima actu rafa xd ipa", "RodriguezLawnCare.ipa"),
 ]
 
 ipa_file_path = None
@@ -63,7 +41,7 @@ if not ipa_file_path:
     print("ERROR: Could not find any valid IPA file to upload!")
     sys.exit(1)
 
-file_name_display = f"RodriguezLawnCare_version_ultima_{build_num}.ipa"
+file_name_display = f"RodriguezLawnCare_v{version_str}_Build{build_num}.ipa"
 
 file_size_bytes = os.path.getsize(ipa_file_path)
 file_size_mb = file_size_bytes / (1024 * 1024)
@@ -88,7 +66,7 @@ async def main():
             f"✅ **Archivo nuevo**: `{file_name_display}`\n"
             f"✅ **Aviso de actualización eliminado**: ya sincronizado a Build {build_num}, no volverá a salirte el cartel de actualizar.\n"
             "✅ **Nombre oficial**: `Rodriguez Lawn Care` en la pantalla de inicio.\n"
-            "✅ **Ubicación en repo**: Guardado en la carpeta `version ultima/`.\n\n"
+            "✅ **Ubicación en repo**: Guardado en la carpeta `ultima actu rafa xd ipa/`.\n\n"
             "Puedes instalar este archivo `.ipa` directamente en tu iPhone usando **GBox**, **Scarlet**, **TrollStore** o **ESign**."
         ),
         color=0x22C55E

@@ -656,21 +656,12 @@ def parse_job_details(text: str):
 # ----------------- IPA AUTO DELIVERY HELPER -----------------
 def get_ipa_file_path():
     cfg = load_cloud_config()
-    version_str = cfg.get("app_version", "2.2.0")
-    build_num = cfg.get("app_build", 27)
+    version_str = cfg.get("app_version", "2.8.0")
+    build_num = cfg.get("app_build", 42)
     candidates = [
-        os.path.join(BASE_DIR, "ultima actu", f"RodriguezLawnCare_v{version_str}_Build{build_num}.ipa"),
-        os.path.join(BASE_DIR, "ultima actu", "rodriguezlawncareios.ipa"),
-        os.path.join(BASE_DIR, "ultima actu", "RodriguezLawnCare.ipa"),
-        os.path.join(BASE_DIR, "RodriguezLawnCareIosAPP", "ultima actu", f"RodriguezLawnCare_v{version_str}_Build{build_num}.ipa"),
-        os.path.join(BASE_DIR, "ipa nuevo", f"RodriguezLawnCare_v{version_str}_Build{build_num}.ipa"),
-        os.path.join(BASE_DIR, "ipa online", f"RodriguezLawnCare_v{version_str}_Build{build_num}.ipa"),
-        os.path.join(BASE_DIR, "ipa here", f"RodriguezLawnCare_v{version_str}_Build{build_num}.ipa"),
-        os.path.join(BASE_DIR, "ipa nuevo", "rodriguezlawncareios.ipa"),
-        os.path.join(BASE_DIR, "ipa online", "rodriguezlawncareios.ipa"),
-        os.path.join(BASE_DIR, "RodriguezLawnCareIosAPP", "ipa nuevo", f"RodriguezLawnCare_v{version_str}_Build{build_num}.ipa"),
-        os.path.join(BASE_DIR, "RodriguezLawnCareIosAPP", "ipa online", f"RodriguezLawnCare_v{version_str}_Build{build_num}.ipa"),
-        os.path.join(BASE_DIR, "RodriguezLawnCareIosAPP", "ipa here", f"RodriguezLawnCare_v{version_str}_Build{build_num}.ipa"),
+        os.path.join(BASE_DIR, "ultima actu rafa xd ipa", f"RodriguezLawnCare_v{version_str}_Build{build_num}.ipa"),
+        os.path.join(BASE_DIR, "ultima actu rafa xd ipa", "rodriguezlawncareios.ipa"),
+        os.path.join(BASE_DIR, "ultima actu rafa xd ipa", "RodriguezLawnCare.ipa"),
     ]
     for p in candidates:
         if os.path.exists(p) and os.path.getsize(p) > 100000:
@@ -1651,6 +1642,17 @@ async def handle_index(request):
         pass
     index_path = os.path.join(BASE_DIR, "index.html")
     response = web.FileResponse(index_path)
+    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Expires"] = "0"
+    return response
+
+async def handle_ios_preview(request):
+    """Serves the interactive iOS App Design Studio & Preview page with no-cache headers."""
+    preview_path = os.path.join(BASE_DIR, "ios-preview.html")
+    if not os.path.exists(preview_path):
+        return web.Response(text="ios-preview.html not found", status=404)
+    response = web.FileResponse(preview_path)
     response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
     response.headers["Pragma"] = "no-cache"
     response.headers["Expires"] = "0"
@@ -2972,33 +2974,15 @@ async def handle_send_ipa_discord(request):
 
 
 async def handle_download_ipa(request):
-    """Serves the latest compiled IPA (v2.2.0 Build 27) with no-cache headers or redirects to latest GitHub Release."""
+    """Serves the latest compiled IPA from 'ultima actu rafa xd ipa' with no-cache headers."""
     config = load_cloud_config()
-    version = config.get("app_version", "2.3.0")
-    build = config.get("app_build", 28)
+    version = config.get("app_version", "2.8.0")
+    build = config.get("app_build", 42)
     target_name = f"RodriguezLawnCare_v{version}_Build{build}.ipa"
     candidate_paths = [
-        os.path.join(BASE_DIR, "version ultima", f"RodriguezLawnCare_version_ultima_{build}.ipa"),
-        os.path.join(BASE_DIR, "version ultima", f"RodriguezLawnCare_version_ultima_xd_{build}.ipa"),
-        os.path.join(BASE_DIR, "version ultima", target_name),
-        os.path.join(BASE_DIR, "version ultima", "rodriguezlawncareios.ipa"),
-        os.path.join(BASE_DIR, "RodriguezLawnCareIosAPP", "version ultima", f"RodriguezLawnCare_version_ultima_{build}.ipa"),
-        os.path.join(BASE_DIR, "RodriguezLawnCareIosAPP", "version ultima", "rodriguezlawncareios.ipa"),
-        os.path.join(BASE_DIR, "ultima actu", target_name),
-        os.path.join(BASE_DIR, "ultima actu", "rodriguezlawncareios.ipa"),
-        os.path.join(BASE_DIR, "ultima actu", "RodriguezLawnCare.ipa"),
-        os.path.join(BASE_DIR, "RodriguezLawnCareIosAPP", "ultima actu", target_name),
-        os.path.join(BASE_DIR, "ipa nuevo", target_name),
-        os.path.join(BASE_DIR, "ipa nuevo", "rodriguezlawncareios.ipa"),
-        os.path.join(BASE_DIR, "RodriguezLawnCareIosAPP", "ipa nuevo", target_name),
-        os.path.join(BASE_DIR, "RodriguezLawnCareIosAPP", "ipa nuevo", "rodriguezlawncareios.ipa"),
-        os.path.join(BASE_DIR, "ipa here", target_name),
-        os.path.join(BASE_DIR, "RodriguezLawnCareIosAPP", "ipa here", target_name),
-        os.path.join(BASE_DIR, "ipa online", target_name),
-        os.path.join(BASE_DIR, "ipa online", "rodriguezlawncareios.ipa"),
-        os.path.join(BASE_DIR, "ipa here", "rodriguezlawncareios.ipa"),
-        os.path.join(BASE_DIR, "RodriguezLawnCareIosAPP", "ipa here", "rodriguezlawncareios.ipa"),
-        os.path.join(BASE_DIR, "ipa here", "RodriguezLawnCare_v2.1.0_Build26.ipa")
+        os.path.join(BASE_DIR, "ultima actu rafa xd ipa", target_name),
+        os.path.join(BASE_DIR, "ultima actu rafa xd ipa", "rodriguezlawncareios.ipa"),
+        os.path.join(BASE_DIR, "ultima actu rafa xd ipa", "RodriguezLawnCare.ipa"),
     ]
     for p in candidate_paths:
         if os.path.exists(p) and os.path.getsize(p) > 100000:
@@ -3233,7 +3217,7 @@ async def handle_ota_page(request):
       <span>Descargar Archivo Directo .IPA (v{version} Build {build})</span>
     </a>
     <a href="/ipa-nuevo/{target_name}" class="btn btn-download" style="color: #64748b; font-size: 0.82rem; margin-bottom: 12px; text-decoration: none;">
-      <span>📂 Descargar desde carpeta 'ipa nuevo': {target_name}</span>
+      <span>📂 Descargar desde carpeta 'ultima actu rafa xd ipa': {target_name}</span>
     </a>
 
     <!-- QR Code para escanear desde PC con iPhone -->
@@ -4015,6 +3999,9 @@ def create_web_app():
     # Website static & pages
     app.router.add_get('/', handle_index)
     app.router.add_get('/index.html', handle_index)
+    app.router.add_get('/ios-preview', handle_ios_preview)
+    app.router.add_get('/ios-test', handle_ios_preview)
+    app.router.add_get('/app-preview', handle_ios_preview)
     app.router.add_get('/gallery.json', handle_gallery_json)
     app.router.add_get('/health', handle_health)
     app.router.add_get('/ping', handle_health)

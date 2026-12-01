@@ -61,10 +61,11 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
 
     private func postSystemNotification(lead: Lead) {
         let content = UNMutableNotificationContent()
-        content.title = "🚨 ¡NUEVA CITA / COTIZACIÓN WEB!"
+        content.title = lead.notificationTitle
         content.subtitle = "\(lead.name) • \(lead.phone)"
         let svcs = lead.services?.joined(separator: ", ") ?? "Corte de Césped"
-        content.body = "Servicios: \(svcs) | \(lead.description ?? "Nueva solicitud desde la página web")"
+        let fallbackDesc = lead.isAICallLead ? "Cliente atendido por Asistente Telefónico IA" : "Nueva solicitud desde la página web"
+        content.body = "Servicios: \(svcs) | \(lead.description ?? fallbackDesc)"
         content.sound = .defaultCritical
         content.badge = 1
         if #available(iOS 15.0, *) {

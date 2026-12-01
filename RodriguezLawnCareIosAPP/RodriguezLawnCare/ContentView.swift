@@ -206,6 +206,28 @@ struct Lead: Identifiable, Codable, Equatable {
     var estimated_amount: Double?
     var notes: String?
     var photos: [String]?
+    var recording_url: String?
+
+    var isAICallLead: Bool {
+        let src = (source ?? "").lowercased()
+        return src.contains("vapi") || src.contains("ai phone") || src.contains("llamada ia")
+    }
+
+    var notificationTitle: String {
+        if isAICallLead {
+            return "📞 ¡NUEVA CITA POR LLAMADA IA!"
+        }
+        let src = (source ?? "").lowercased()
+        if src.contains("app") {
+            return "📱 ¡NUEVA CITA REGISTRADA!"
+        }
+        return "🌐 ¡NUEVA CITA / COTIZACIÓN WEB!"
+    }
+
+    var inAppBannerText: String {
+        let prefix = isAICallLead ? "📞 ¡Llamada IA!" : "🌐 ¡Nueva Cotización!"
+        return "\(prefix) \(name) • \(phone)"
+    }
 }
 
 // MARK: - CALENDAR & APPOINTMENTS MODELS
@@ -473,8 +495,8 @@ class LawnCareStore: ObservableObject {
     @Published var updateCheckStatus: String = "Al día"
     @Published var cloudConfig: CloudConfig? = nil
 
-    let currentAppVersion: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.7.0"
-    let currentAppBuild: Int = Int(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "") ?? 41
+    let currentAppVersion: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.8.0"
+    let currentAppBuild: Int = Int(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "") ?? 42
 
     @Published var geocodedCache: [String: [Double]] = [:]
     private let RECURRING_CACHE_KEY = "cached_recurring_clients_v2"
@@ -650,8 +672,7 @@ class LawnCareStore: ObservableObject {
     }
 
     func triggerNotification(lead: Lead) {
-        let bannerText = "🚨 ¡Nueva Cotización! \(lead.name) • \(lead.phone)"
-        self.latestAlertMessage = bannerText
+        self.latestAlertMessage = lead.inAppBannerText
         self.showAlertBanner = true
         UINotificationFeedbackGenerator().notificationOccurred(.success)
 
@@ -660,10 +681,11 @@ class LawnCareStore: ObservableObject {
         }
 
         let content = UNMutableNotificationContent()
-        content.title = "🚨 ¡NUEVA CITA / COTIZACIÓN WEB!"
+        content.title = lead.notificationTitle
         content.subtitle = "\(lead.name) • \(lead.phone)"
         let svcs = lead.services?.joined(separator: ", ") ?? "Corte de Césped"
-        content.body = "Servicios: \(svcs) | \(lead.description ?? "Cliente solicita cotización")"
+        let fallbackDesc = lead.isAICallLead ? "Cliente atendido por Asistente Telefónico IA" : "Cliente solicita cotización"
+        content.body = "Servicios: \(svcs) | \(lead.description ?? fallbackDesc)"
         content.sound = .defaultCritical
         content.badge = 1
         if #available(iOS 15.0, *) {

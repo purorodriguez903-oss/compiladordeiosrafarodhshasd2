@@ -1,12 +1,12 @@
 {
   "app_name": "Rodriguez Lawn Care",
-  "app_version": "2.7.0",
-  "app_build": 41,
+  "app_version": "2.8.0",
+  "app_build": 42,
   "min_version": "1.0.0",
-  "ipa_online_folder": "version ultima",
+  "ipa_online_folder": "ultima actu rafa xd ipa",
   "auto_update": false,
   "live_cloud_sync": true,
-  "release_notes": "Versión 2.7.0 (Build 41): Notificaciones y avisos automáticos de actualización desactivados por completo en el inicio de la app. Nombre oficial 'Rodriguez Lawn Care'.",
+  "release_notes": "Versión 2.8.0 (Build 42): Notificaciones diferenciadas para Llamadas IA y Web, sin aviso automático de actualización al abrir la app. Carpeta oficial 'ultima actu rafa xd ipa'.",
   "ipa_url": "https://github.com/purorodriguez903-oss/rodriguezlawncarewebiosweb/releases/download/latest-ipa/rodriguezlawncareios.ipa",
   "ipa_fallback_url": "https://github.com/purorodriguez903-oss/rodriguezlawncarewebiosweb/releases/download/latest-ipa/RodriguezLawnCare.ipa",
   "trollstore_url": "apple-magnifier://install?url=https://github.com/purorodriguez903-oss/rodriguezlawncarewebiosweb/releases/download/latest-ipa/rodriguezlawncareios.ipa",
@@ -36,5 +36,5 @@
     "title": "Aviso Online",
     "message": "Sistema 100% en línea sincronizado."
   },
-  "ipa_nuevo_folder": "ipa nuevo"
+  "ipa_nuevo_folder": "ultima actu rafa xd ipa"
 }

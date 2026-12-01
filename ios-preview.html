@@ -1,0 +1,1527 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rodriguez Lawn Care — iOS App Design Studio & Preview</title>
+  <style>
+    :root {
+      --brand-primary: #22c55e;
+      --brand-primary-dark: #15803d;
+      --brand-accent: #f59e0b;
+      --brand-bg: #0f172a;
+      --brand-card: #1e293b;
+      --brand-card-light: #26354d;
+      --card-radius: 14px;
+      --studio-bg: #070b12;
+      --studio-panel: #0d1420;
+      --studio-border: rgba(255, 255, 255, 0.09);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 20% 15%, rgba(34, 197, 94, 0.12), transparent 45%),
+                  radial-gradient(circle at 80% 85%, rgba(16, 185, 129, 0.09), transparent 45%),
+                  var(--studio-bg);
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Studio Bar */
+    .studio-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 22px;
+      background: rgba(13, 20, 32, 0.9);
+      border-bottom: 1px solid var(--studio-border);
+      backdrop-filter: blur(12px);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .studio-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .studio-badge {
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--brand-primary);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+
+    .studio-title {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .studio-subtitle {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .studio-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-studio {
+      border: 1px solid var(--studio-border);
+      background: #131d2e;
+      color: #e2e8f0;
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-studio:hover {
+      border-color: rgba(34, 197, 94, 0.5);
+      background: #18263c;
+    }
+
+    .btn-studio.primary {
+      background: var(--brand-primary);
+      color: #031309;
+      border-color: transparent;
+    }
+
+    .btn-studio.primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-studio.active {
+      border-color: var(--brand-primary);
+      background: rgba(34, 197, 94, 0.15);
+      color: #86efac;
+    }
+
+    /* Main Workspace Layout */
+    .studio-workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(380px, 1.1fr) minmax(320px, 430px);
+      gap: 24px;
+      padding: 20px 24px;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .studio-workspace {
+        grid-template-columns: 1fr;
+        padding: 14px;
+      }
+    }
+
+    /* iPhone Device Stage */
+    .device-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .iphone-bezel {
+      width: 393px;
+      height: 820px;
+      background: #0a0c10;
+      border-radius: 52px;
+      padding: 12px;
+      box-shadow:
+        0 0 0 2px #2a3140,
+        0 0 0 5px #11151d,
+        0 28px 80px rgba(0, 0, 0, 0.75),
+        0 0 60px rgba(34, 197, 94, 0.12);
+      position: relative;
+      transition: width 0.25s ease, height 0.25s ease;
+    }
+
+    .iphone-bezel.size-se { width: 360px; height: 690px; border-radius: 40px; }
+    .iphone-bezel.size-promax { width: 425px; height: 865px; border-radius: 54px; }
+
+    .iphone-screen {
+      width: 100%;
+      height: 100%;
+      background: var(--brand-bg);
+      border-radius: 42px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .iphone-bezel.size-se .iphone-screen { border-radius: 30px; }
+
+    /* Dynamic Island & Status Bar */
+    .ios-statusbar {
+      height: 44px;
+      padding: 10px 22px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(0, 0, 0, 0.88);
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 20;
+    }
+
+    .dynamic-island {
+      position: absolute;
+      left: 50%;
+      top: 9px;
+      transform: translateX(-50%);
+      width: 112px;
+      height: 28px;
+      background: #000;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 10px;
+    }
+
+    .island-cam {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #1d4ed8 20%, #091326 80%);
+    }
+
+    /* App Persistent Top Header (matches ContentView.swift lines 2015-2085) */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: rgba(0, 0, 0, 0.86);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      flex-shrink: 0;
+      position: relative;
+      z-index: 20;
+    }
+
+    .hamburger-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: #12261c;
+      border: 1.5px solid rgba(34, 197, 94, 0.78);
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.35);
+      color: #fff;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-center {
+      text-align: center;
+      line-height: 1.05;
+    }
+
+    .brand-center .top-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+      color: #fff;
+    }
+
+    .brand-center .sub-row {
+      font-size: 10px;
+      font-weight: 900;
+      color: var(--brand-primary);
+      letter-spacing: 0.7px;
+    }
+
+    .brand-center .tag-row {
+      font-size: 7px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.72);
+      letter-spacing: 0.5px;
+      margin-top: 1px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 9px;
+      border-radius: 999px;
+      background: #12241a;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--brand-primary);
+      box-shadow: 0 0 8px var(--brand-primary);
+    }
+
+    /* Live iOS Notification Toast Banner */
+    .ios-push-banner {
+      position: absolute;
+      top: 48px;
+      left: 12px;
+      right: 12px;
+      background: rgba(15, 34, 24, 0.96);
+      border: 1.5px solid var(--brand-primary);
+      border-radius: 18px;
+      padding: 11px 13px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 20px rgba(34, 197, 94, 0.25);
+      z-index: 60;
+      transform: translateY(-140%);
+      opacity: 0;
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    .ios-push-banner.show {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Top-Left Dropdown Menu (matches TopLeftDropdownMenuView) */
+    .drawer-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.58);
+      z-index: 40;
+      display: none;
+    }
+
+    .drawer-backdrop.open { display: block; }
+
+    .top-left-menu {
+      position: absolute;
+      top: 98px;
+      left: 12px;
+      width: 220px;
+      max-height: 620px;
+      overflow-y: auto;
+      background: #0d1f17;
+      border: 1.5px solid rgba(34, 197, 94, 0.45);
+      border-radius: 16px;
+      padding: 8px 0;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7);
+      z-index: 50;
+      display: none;
+    }
+
+    .top-left-menu.open { display: block; }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #f1f5f9;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      width: 100%;
+      text-align: left;
+    }
+
+    .menu-item:hover { background: rgba(34, 197, 94, 0.12); }
+    .menu-item.green { color: var(--brand-primary); font-weight: 800; }
+
+    /* Scrollable App Content */
+    .app-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px 20px;
+      background:
+        radial-gradient(circle at 80% 10%, rgba(34, 197, 94, 0.08), transparent 45%),
+        var(--brand-bg);
+    }
+
+    .app-scroll::-webkit-scrollbar { width: 4px; }
+    .app-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 4px; }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .section-head h2 {
+      font-size: 22px;
+      font-weight: 900;
+      line-height: 1.1;
+    }
+
+    .section-head h2 span { color: var(--brand-primary); }
+
+    .section-head p {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .icon-circle-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #14291f;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #fff;
+      font-size: 15px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 3 Stats Cards */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .stat-card {
+      background: #0f1f17;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 9px;
+    }
+
+    .stat-label {
+      font-size: 8px;
+      font-weight: 800;
+      color: #94a3b8;
+      letter-spacing: 0.3px;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .stat-val {
+      font-size: 16px;
+      font-weight: 900;
+      color: #fff;
+    }
+
+    .stat-sub {
+      font-size: 9px;
+      color: #94a3b8;
+      margin-top: 1px;
+    }
+
+    /* 4 Tactical Buttons */
+    .tactical-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .tactical-btn {
+      border-radius: 12px;
+      padding: 10px 4px;
+      text-align: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: var(--brand-card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tactical-btn.green {
+      background: #0a2e19;
+      border-color: rgba(34, 197, 94, 0.65);
+      color: var(--brand-primary);
+    }
+
+    .tactical-btn .ico { font-size: 15px; }
+
+    /* Filter Chips */
+    .filter-row {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+
+    .filter-row::-webkit-scrollbar { display: none; }
+
+    .chip {
+      white-space: nowrap;
+      padding: 7px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--brand-card);
+      color: #cbd5e1;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--brand-primary);
+      color: #03150a;
+      border-color: transparent;
+    }
+
+    /* Lead Cards */
+    .lead-card {
+      background: var(--brand-card);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: var(--card-radius);
+      padding: 12px;
+      margin-bottom: 10px;
+      transition: transform 0.15s ease;
+    }
+
+    .lead-card.ai-call {
+      border-color: rgba(56, 189, 248, 0.42);
+      background: linear-gradient(145deg, #162638, var(--brand-card));
+    }
+
+    .lead-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .lead-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .lead-phone {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--brand-primary);
+      margin-top: 2px;
+    }
+
+    .badge-pill {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+
+    .badge-pending { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .badge-contacted { background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .badge-completed { background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+
+    .source-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+
+    .source-tag.vapi {
+      background: rgba(56, 189, 248, 0.15);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .lead-meta {
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.45;
+      margin-bottom: 8px;
+    }
+
+    .lead-services {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+
+    .svc-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.25);
+    }
+
+    .lead-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .lead-btn {
+      padding: 6px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .lead-btn.green {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(34, 197, 94, 0.45);
+      color: #86efac;
+    }
+
+    /* Empty State matching ContentView.swift */
+    .empty-box {
+      background: linear-gradient(180deg, #0d2414, #050f08);
+      border: 1px solid rgba(34, 197, 94, 0.24);
+      border-radius: 20px;
+      padding: 28px 18px;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .empty-icon {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(34, 197, 94, 0.28), transparent 70%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      position: relative;
+    }
+
+    .cta-new-lead {
+      width: 100%;
+      padding: 14px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(90deg, var(--brand-primary), #16a34a);
+      color: #041309;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(34, 197, 94, 0.35);
+    }
+
+    /* Other Tab Views */
+    .panel-card {
+      background: var(--brand-card);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: var(--card-radius);
+      padding: 13px;
+      margin-bottom: 10px;
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .gallery-item {
+      background: var(--brand-card);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .gallery-item img {
+      width: 100%;
+      height: 100px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .gallery-item .cap {
+      padding: 6px 8px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    /* Bottom iOS Tab Bar */
+    .ios-tabbar {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      background: rgba(8, 12, 20, 0.96);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 6px 4px 18px;
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: #64748b;
+      font-size: 9px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      padding: 2px;
+    }
+
+    .tab-btn .t-ico { font-size: 16px; }
+    .tab-btn.active { color: var(--brand-primary); }
+
+    .home-indicator {
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 124px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.35);
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    /* Right Design Studio Panel */
+    .design-panel {
+      background: var(--studio-panel);
+      border: 1px solid var(--studio-border);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel-section {
+      border-bottom: 1px solid var(--studio-border);
+      padding-bottom: 14px;
+    }
+
+    .panel-section:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .panel-section h3 {
+      font-size: 13px;
+      font-weight: 800;
+      color: #f8fafc;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-section p.help {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 9px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .control-row input[type="color"] {
+      width: 42px;
+      height: 28px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 7px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .control-row input[type="range"] {
+      width: 130px;
+      accent-color: var(--brand-primary);
+    }
+
+    .swift-export {
+      background: #060a10;
+      border: 1px solid rgba(34, 197, 94, 0.28);
+      border-radius: 10px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 11px;
+      color: #86efac;
+      white-space: pre-wrap;
+      line-height: 1.45;
+      margin-top: 6px;
+    }
+
+    .calc-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #0f172a;
+      color: #fff;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Studio Top Bar -->
+  <header class="studio-topbar">
+    <div class="studio-brand">
+      <span class="studio-badge">iOS DESIGN STUDIO</span>
+      <div>
+        <div class="studio-title">Rodriguez Lawn Care — Vista Previa Interactiva</div>
+        <div class="studio-subtitle">Espejo en vivo de ContentView.swift • Prueba diseño, colores y llamadas IA antes de compilar el IPA</div>
+      </div>
+    </div>
+    <div class="studio-actions">
+      <button class="btn-studio active" id="btnModeSim" onclick="setDataMode('demo')">🧪 Modo Diseño (Demo)</button>
+      <button class="btn-studio" id="btnModeLive" onclick="setDataMode('live')">🌐 Datos Reales (/api/leads)</button>
+      <button class="btn-studio" onclick="setDeviceSize('se', this)">iPhone SE</button>
+      <button class="btn-studio active" id="btnSize16" onclick="setDeviceSize('16pro', this)">iPhone 16 Pro</button>
+      <button class="btn-studio" onclick="setDeviceSize('promax', this)">Pro Max</button>
+    </div>
+  </header>
+
+  <main class="studio-workspace">
+    <!-- Left: Interactive iPhone Mockup -->
+    <section class="device-stage">
+      <div class="iphone-bezel" id="iphoneBezel">
+        <div class="iphone-screen">
+          <!-- Push Notification Banner -->
+          <div class="ios-push-banner" id="pushBanner" onclick="hidePushBanner()">
+            <div id="pushHeading" style="font-size:10px;font-weight:800;color:#4ade80;letter-spacing:0.4px;">🌐 ¡NUEVA CITA / COTIZACIÓN WEB!</div>
+            <div id="pushTitle" style="font-size:13px;font-weight:800;color:#fff;margin-top:2px;">Carlos Mendez • (254) 555-0101</div>
+            <div id="pushBody" style="font-size:11px;color:#cbd5e1;margin-top:2px;">Servicios: Corte Frontal/Trasero • Killeen</div>
+          </div>
+
+          <!-- Status Bar -->
+          <div class="ios-statusbar">
+            <span id="iosClock">3:08</span>
+            <div class="dynamic-island"><div class="island-cam"></div></div>
+            <span>5G 🔋 98%</span>
+          </div>
+
+          <!-- App Header -->
+          <div class="app-header">
+            <button class="hamburger-btn" onclick="toggleTopMenu()" title="Menú">☰</button>
+            <div class="brand-center">
+              <div class="top-row">🌿 <span>RODRIGUEZ</span></div>
+              <div class="sub-row">LAWN CARE</div>
+              <div class="tag-row">QUALITY LAWNS • HAPPY HOMES</div>
+            </div>
+            <div class="status-pill">
+              <span class="status-dot" id="onlineDot"></span>
+              <span id="onlineText">Online</span>
+            </div>
+          </div>
+
+          <!-- Top-Left Dropdown Menu -->
+          <div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleTopMenu(false)"></div>
+          <nav class="top-left-menu" id="topLeftMenu">
+            <button class="menu-item green" onclick="selectMenuTab(0)">🏠 Inicio</button>
+            <button class="menu-item" onclick="selectMenuTab(0)">📅 Citas &amp; Cotizaciones</button>
+            <button class="menu-item" onclick="selectMenuTab(0)">👥 Clientes</button>
+            <button class="menu-item" onclick="selectMenuTab(0)">📋 Trabajos</button>
+            <button class="menu-item" onclick="selectMenuTab(1)">🗓️ Calendario</button>
+            <button class="menu-item" onclick="selectMenuTab(0)">🚀 En Ruta</button>
+            <button class="menu-item" onclick="selectMenuTab(0)">📍 Lawn Tracker</button>
+            <button class="menu-item" onclick="selectMenuTab(0)">🌧️ Alerta Lluvia</button>
+            <button class="menu-item" onclick="selectMenuTab(0)">☑️ Checklist</button>
+            <button class="menu-item" onclick="selectMenuTab(3)">🧮 Calculadora</button>
+            <button class="menu-item" onclick="selectMenuTab(5)">📊 Reportes</button>
+            <button class="menu-item" onclick="selectMenuTab(4)">📣 Promociones</button>
+            <button class="menu-item" onclick="selectMenuTab(5)">⭐ Reseñas de Clientes</button>
+            <button class="menu-item" onclick="selectMenuTab(2)">📸 Subir Trabajos a Web</button>
+            <button class="menu-item" onclick="selectMenuTab(5)">⚙️ Ajustes</button>
+          </nav>
+
+          <!-- Main Scrollable Screen -->
+          <div class="app-scroll" id="appContent"></div>
+
+          <!-- Bottom Tab Bar (6 Tabs matching ContentView.swift) -->
+          <div class="ios-tabbar">
+            <button class="tab-btn active" data-tab="0" onclick="switchTab(0)"><span class="t-ico">📅</span><span>Citas</span></button>
+            <button class="tab-btn" data-tab="1" onclick="switchTab(1)"><span class="t-ico">🗓️</span><span>Calendario</span></button>
+            <button class="tab-btn" data-tab="2" onclick="switchTab(2)"><span class="t-ico">🖼️</span><span>Trabajos</span></button>
+            <button class="tab-btn" data-tab="3" onclick="switchTab(3)"><span class="t-ico">✨</span><span>IA Est.</span></button>
+            <button class="tab-btn" data-tab="4" onclick="switchTab(4)"><span class="t-ico">📣</span><span>Promos</span></button>
+            <button class="tab-btn" data-tab="5" onclick="switchTab(5)"><span class="t-ico">⚙️</span><span>Ajustes</span></button>
+          </div>
+
+          <div class="home-indicator"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Design & Simulation Controls -->
+    <aside class="design-panel">
+      <div class="panel-section">
+        <h3>⚡ Simulador de Notificaciones y Citas</h3>
+        <p class="help">Prueba cómo aparecen y suenan visualmente las llamadas de tu IA (Vapi) o cotizaciones de la web dentro de la app.</p>
+        <div class="sim-grid">
+          <button class="btn-studio primary" onclick="simulateLead('ai')">📞 Simular Llamada IA</button>
+          <button class="btn-studio" onclick="simulateLead('web')">🌐 Simular Quote Web</button>
+          <button class="btn-studio" onclick="clearDemoLeads()">🗑️ Ver Pantalla Vacía</button>
+          <button class="btn-studio" onclick="resetDemoLeads()">🔄 Restaurar Ejemplos</button>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <h3>🎨 Editor Visual de Diseño (Brand Swift)</h3>
+        <p class="help">Cambia los colores y bordes en tiempo real; cuando te guste cómo se ve, copiamos estos valores directo a tu app iOS.</p>
+        <div class="control-row">
+          <label for="colPrimary">Color Principal (Botones/Acentos)</label>
+          <input type="color" id="colPrimary" value="#22c55e" oninput="updateTheme()">
+        </div>
+        <div class="control-row">
+          <label for="colBg">Fondo Principal App</label>
+          <input type="color" id="colBg" value="#0f172a" oninput="updateTheme()">
+        </div>
+        <div class="control-row">
+          <label for="colCard">Fondo de Tarjetas</label>
+          <input type="color" id="colCard" value="#1e293b" oninput="updateTheme()">
+        </div>
+        <div class="control-row">
+          <label for="colAccent">Color Acento / Pendientes</label>
+          <input type="color" id="colAccent" value="#f59e0b" oninput="updateTheme()">
+        </div>
+        <div class="control-row">
+          <label for="rngRadius">Redondeo Tarjetas (<span id="lblRadius">14</span>px)</label>
+          <input type="range" id="rngRadius" min="6" max="26" value="14" oninput="updateTheme()">
+        </div>
+        <div class="control-row">
+          <label><input type="checkbox" id="chkStats" checked onchange="renderApp()"> Mostrar tarjetas de clima/ruta</label>
+        </div>
+        <div class="control-row">
+          <label><input type="checkbox" id="chkTactical" checked onchange="renderApp()"> Mostrar 4 botones rápidos</label>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <h3>📋 Código Swift Generado (`enum Brand`) <button class="btn-studio" onclick="copySwiftCode()">Copiar</button></h3>
+        <div class="swift-export" id="swiftExport"></div>
+      </div>
+
+      <div class="panel-section">
+        <h3>📝 Notas de Cambios que Quieras Hacer</h3>
+        <p class="help">¿Qué te gustaría cambiar de la app de iOS? Ej: agregar pestaña de Llamadas IA, cambiar colores, poner botón de grabar audio o WhatsApp directo.</p>
+        <textarea class="calc-input" rows="3" placeholder="Escribe aquí tus ideas para no olvidarlas..."></textarea>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const SAMPLE_LEADS = [
+      {
+        id: 1001,
+        name: "Maria Lopez",
+        phone: "(254) 555-0202",
+        services: ["Shrub & Hedge Trimming", "Mulch"],
+        address: "450 Pine Ave, Harker Heights",
+        date: "Saturday Afternoon",
+        time: "2:00 PM",
+        source: "AI Phone Receptionist (Vapi)",
+        status: "pending",
+        estimated_amount: 145,
+        description: "Llamó por teléfono con la IA. Tiene 2 perros en el patio trasero.",
+        recording_url: "https://rodriguezlawncare.xyz"
+      },
+      {
+        id: 1002,
+        name: "John Carter",
+        phone: "(254) 555-0188",
+        services: ["Front & Back Yard Cut", "Perimeter Edging"],
+        address: "2108 Terrace Dr, Killeen",
+        date: "Tomorrow",
+        time: "Morning",
+        source: "Quick 1-Minute Estimate (Web)",
+        status: "contacted",
+        estimated_amount: 65,
+        description: "Quiere servicio quincenal si queda bien este corte."
+      },
+      {
+        id: 1003,
+        name: "Elena Morales",
+        phone: "(254) 555-0144",
+        services: ["Tree Cutting & Trimming"],
+        address: "914 Cedar Rd, Belton",
+        date: "Monday",
+        time: "10:00 AM",
+        source: "AI Phone Receptionist (Vapi)",
+        status: "completed",
+        estimated_amount: 180,
+        description: "Rama caída cerca del techo, ya cotizado y completado."
+      }
+    ];
+
+    let state = {
+      dataMode: 'demo',
+      activeTab: 0,
+      filterStatus: 'all',
+      demoLeads: JSON.parse(JSON.stringify(SAMPLE_LEADS)),
+      liveLeads: [],
+      gallery: [],
+      calendar: { appointments: [], blocked_days: {} },
+      promo: null,
+      weather: { temperature: 74, condition: "Soleado" },
+      cloudConfig: null,
+      knownLiveIds: new Set(),
+      firstLiveLoad: true
+    };
+
+    function currentLeads() {
+      return state.dataMode === 'live' ? state.liveLeads : state.demoLeads;
+    }
+
+    function setDataMode(mode) {
+      state.dataMode = mode;
+      document.getElementById('btnModeSim').classList.toggle('active', mode === 'demo');
+      document.getElementById('btnModeLive').classList.toggle('active', mode === 'live');
+      if (mode === 'live') {
+        fetchAllLiveData();
+      } else {
+        renderApp();
+      }
+    }
+
+    function setDeviceSize(size, btnEl) {
+      const bezel = document.getElementById('iphoneBezel');
+      bezel.classList.remove('size-se', 'size-promax');
+      if (size === 'se') bezel.classList.add('size-se');
+      if (size === 'promax') bezel.classList.add('size-promax');
+      document.querySelectorAll('.studio-actions .btn-studio').forEach(b => {
+        if (['iPhone SE', 'iPhone 16 Pro', 'Pro Max'].includes(b.textContent.trim())) {
+          b.classList.remove('active');
+        }
+      });
+      if (btnEl) btnEl.classList.add('active');
+    }
+
+    function toggleTopMenu(force) {
+      const menu = document.getElementById('topLeftMenu');
+      const backdrop = document.getElementById('drawerBackdrop');
+      const next = typeof force === 'boolean' ? force : !menu.classList.contains('open');
+      menu.classList.toggle('open', next);
+      backdrop.classList.toggle('open', next);
+    }
+
+    function selectMenuTab(tabIdx) {
+      toggleTopMenu(false);
+      switchTab(tabIdx);
+    }
+
+    function switchTab(idx) {
+      state.activeTab = idx;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.tab) === idx);
+      });
+      renderApp();
+    }
+
+    function showPushBanner(lead) {
+      const banner = document.getElementById('pushBanner');
+      const heading = document.getElementById('pushHeading');
+      const src = (lead.source || '').toLowerCase();
+      const isAI = src.includes('vapi') || src.includes('ai phone') || src.includes('llamada ia');
+      const isApp = src.includes('app');
+
+      if (isAI) {
+        heading.textContent = '📞 ¡NUEVA CITA POR LLAMADA IA!';
+        heading.style.color = '#38bdf8';
+        banner.style.borderColor = '#38bdf8';
+        banner.style.background = 'rgba(12, 29, 46, 0.96)';
+      } else if (isApp) {
+        heading.textContent = '📱 ¡NUEVA CITA REGISTRADA!';
+        heading.style.color = '#fbbf24';
+        banner.style.borderColor = '#fbbf24';
+        banner.style.background = 'rgba(34, 26, 12, 0.96)';
+      } else {
+        heading.textContent = '🌐 ¡NUEVA CITA / COTIZACIÓN WEB!';
+        heading.style.color = '#4ade80';
+        banner.style.borderColor = 'var(--brand-primary)';
+        banner.style.background = 'rgba(15, 34, 24, 0.96)';
+      }
+
+      document.getElementById('pushTitle').textContent = `${lead.name} • ${lead.phone}`;
+      const svcs = (lead.services || ['Lawn Care']).join(', ');
+      document.getElementById('pushBody').textContent = `Servicios: ${svcs} • ${lead.address || 'Por confirmar'}`;
+      banner.classList.add('show');
+      clearTimeout(window._pushTimer);
+      window._pushTimer = setTimeout(() => banner.classList.remove('show'), 5000);
+    }
+
+    function hidePushBanner() {
+      document.getElementById('pushBanner').classList.remove('show');
+    }
+
+    function simulateLead(kind) {
+      if (state.dataMode !== 'demo') setDataMode('demo');
+      const id = Date.now();
+      const lead = kind === 'ai'
+        ? {
+            id,
+            name: "Roberto Garza",
+            phone: "(254) 555-0199",
+            services: ["Front & Back Yard Cut", "Leaf Cleanup & Raking"],
+            address: "1803 Rancier Ave, Killeen",
+            date: "Mañana",
+            time: "9:00 AM",
+            source: "AI Phone Receptionist (Vapi)",
+            status: "pending",
+            estimated_amount: 85,
+            description: "Llamada atendida por la IA bilingüe. Pidió corte completo y limpieza de hojas.",
+            recording_url: "https://rodriguezlawncare.xyz"
+          }
+        : {
+            id,
+            name: "Ashley Miller",
+            phone: "(254) 555-0172",
+            services: ["Perimeter Edging", "Mulch"],
+            address: "302 Indian Trail, Harker Heights",
+            date: "Friday",
+            time: "Afternoon",
+            source: "Quick 1-Minute Estimate (Web)",
+            status: "pending",
+            estimated_amount: 95,
+            description: "Cotización enviada desde el formulario de la página web."
+          };
+      state.demoLeads.unshift(lead);
+      switchTab(0);
+      showPushBanner(lead);
+    }
+
+    function clearDemoLeads() {
+      setDataMode('demo');
+      state.demoLeads = [];
+      renderApp();
+    }
+
+    function resetDemoLeads() {
+      setDataMode('demo');
+      state.demoLeads = JSON.parse(JSON.stringify(SAMPLE_LEADS));
+      renderApp();
+    }
+
+    function cycleLeadStatus(id) {
+      const list = currentLeads();
+      const item = list.find(l => l.id === id);
+      if (!item) return;
+      const order = ['pending', 'contacted', 'completed'];
+      const next = order[(order.indexOf(item.status || 'pending') + 1) % order.length];
+      item.status = next;
+      if (state.dataMode === 'live') {
+        fetch('/api/leads/update', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, status: next })
+        }).catch(() => {});
+      }
+      renderApp();
+    }
+
+    function renderAppointmentsTab() {
+      const leads = currentLeads();
+      const pending = leads.filter(l => (l.status || 'pending') === 'pending').length;
+      const contacted = leads.filter(l => l.status === 'contacted').length;
+      const completed = leads.filter(l => l.status === 'completed').length;
+      const totalEst = leads.reduce((sum, l) => sum + (Number(l.estimated_amount) || 0), 0);
+      const filtered = state.filterStatus === 'all'
+        ? leads
+        : leads.filter(l => (l.status || 'pending') === state.filterStatus);
+
+      const showStats = document.getElementById('chkStats').checked;
+      const showTactical = document.getElementById('chkTactical').checked;
+
+      let html = `
+        <div class="section-head">
+          <div>
+            <h2>Citas &amp; <span>Cotizaciones</span></h2>
+            <p>${state.dataMode === 'live' ? 'Conectado en vivo a /api/leads' : 'Vista previa de diseño (Demo)'}</p>
+          </div>
+          <button class="icon-circle-btn" onclick="fetchAllLiveData()" title="Actualizar">↻</button>
+        </div>
+      `;
+
+      if (showStats) {
+        html += `
+          <div class="stats-row">
+            <div class="stat-card">
+              <div class="stat-label">💲 HOY ESTIMADO</div>
+              <div class="stat-val">$${Math.round(totalEst)}</div>
+              <div class="stat-sub">Ingresos est.</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">🏠 EN RUTA</div>
+              <div class="stat-val">${leads.length} Casas</div>
+              <div class="stat-sub">Activas hoy</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">☀️ CLIMA KILLEEN</div>
+              <div class="stat-val">${state.weather.temperature}°F</div>
+              <div class="stat-sub">${state.weather.condition}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (showTactical) {
+        html += `
+          <div class="tactical-row">
+            <button class="tactical-btn green" onclick="switchTab(1)"><span class="ico">🗺️</span><span>Lawn Tracker</span></button>
+            <button class="tactical-btn" onclick="alert('Alerta de lluvia simulada para Killeen, TX')"><span class="ico">🌧️</span><span>Alerta Lluvia</span></button>
+            <button class="tactical-btn" onclick="alert('Checklist diario de equipo y seguridad')"><span class="ico">☑️</span><span>Checklist</span></button>
+            <button class="tactical-btn" onclick="switchTab(3)"><span class="ico">🧮</span><span>Calculadora</span></button>
+          </div>
+        `;
+      }
+
+      html += `
+        <div class="filter-row">
+          <button class="chip ${state.filterStatus === 'all' ? 'active' : ''}" onclick="setFilter('all')">Todos (${leads.length})</button>
+          <button class="chip ${state.filterStatus === 'pending' ? 'active' : ''}" onclick="setFilter('pending')">Pendientes (${pending})</button>
+          <button class="chip ${state.filterStatus === 'contacted' ? 'active' : ''}" onclick="setFilter('contacted')">Contactados (${contacted})</button>
+          <button class="chip ${state.filterStatus === 'completed' ? 'active' : ''}" onclick="setFilter('completed')">Completados (${completed})</button>
+        </div>
+      `;
+
+      if (filtered.length === 0) {
+        html += `
+          <div class="empty-box">
+            <div class="empty-icon">📅</div>
+            <div style="font-size:18px;font-weight:800;margin-bottom:6px;">No hay citas registradas</div>
+            <div style="font-size:12px;color:#94a3b8;margin-bottom:14px;">Comienza agregando tu primera cita o simula una llamada de la IA en el panel derecho.</div>
+          </div>
+          <button class="cta-new-lead" onclick="simulateLead('ai')">➕ Nueva Cita / Simular IA ›</button>
+        `;
+      } else {
+        filtered.forEach(lead => {
+          const isAI = (lead.source || '').toLowerCase().includes('vapi') || (lead.source || '').toLowerCase().includes('ai');
+          const st = lead.status || 'pending';
+          const badgeCls = st === 'completed' ? 'badge-completed' : (st === 'contacted' ? 'badge-contacted' : 'badge-pending');
+          const statusLabel = st === 'completed' ? 'Completado' : (st === 'contacted' ? 'Contactado' : 'Pendiente');
+          const svcs = (lead.services || ['Lawn Care']).map(s => `<span class="svc-tag">${escapeHtml(s)}</span>`).join('');
+          html += `
+            <div class="lead-card ${isAI ? 'ai-call' : ''}">
+              <div class="source-tag ${isAI ? 'vapi' : ''}">${isAI ? '📞 Llamada IA (Vapi)' : '🌐 ' + escapeHtml(lead.source || 'Web')}</div>
+              <div class="lead-top">
+                <div>
+                  <div class="lead-name">${escapeHtml(lead.name)}</div>
+                  <div class="lead-phone">${escapeHtml(lead.phone)}</div>
+                </div>
+                <span class="badge-pill ${badgeCls}">${statusLabel}</span>
+              </div>
+              <div class="lead-services">${svcs}</div>
+              <div class="lead-meta">
+                📍 ${escapeHtml(lead.address || 'Por coordinar')}<br>
+                🗓️ ${escapeHtml(lead.date || 'Pronto')} • ${escapeHtml(lead.time || 'Horario regular')}<br>
+                📝 ${escapeHtml(lead.description || 'Sin notas adicionales')}
+              </div>
+              <div class="lead-actions">
+                <button class="lead-btn green" onclick="cycleLeadStatus(${lead.id})">🔄 Cambiar Estado</button>
+                <button class="lead-btn" onclick="alert('Llamando a ${escapeHtml(lead.phone)}')">📞 Llamar</button>
+                <button class="lead-btn" onclick="alert('Abriendo mapa: ${escapeHtml(lead.address || '')}')">📍 Ruta</button>
+              </div>
+            </div>
+          `;
+        });
+      }
+      return html;
+    }
+
+    function setFilter(status) {
+      state.filterStatus = status;
+      renderApp();
+    }
+
+    function renderCalendarTab() {
+      const appts = state.calendar.appointments || [];
+      return `
+        <div class="section-head">
+          <div>
+            <h2>Agenda &amp; <span>Calendario</span></h2>
+            <p>Citas confirmadas por fecha</p>
+          </div>
+          <button class="icon-circle-btn" onclick="fetchAllLiveData()">↻</button>
+        </div>
+        <div class="panel-card">
+          <div style="font-size:13px;font-weight:800;margin-bottom:8px;">📆 Próximas citas en calendario (${appts.length})</div>
+          ${appts.length === 0
+            ? '<div style="font-size:12px;color:#94a3b8;">No hay citas confirmadas en /api/calendar todavía. Las solicitudes nuevas llegan primero a la pestaña Citas.</div>'
+            : appts.map(a => `<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.06);font-size:12px;"><b>${escapeHtml(a.client_name || 'Cliente')}</b> • ${escapeHtml(a.date || '')} (${escapeHtml(a.time_window || '')})<br><span style="color:#94a3b8;">${escapeHtml(a.address || '')}</span></div>`).join('')}
+        </div>
+      `;
+    }
+
+    function renderGalleryTab() {
+      const photos = state.gallery.length ? state.gallery.slice(0, 8) : [
+        { url: "./assets/gallery/work_44.jpg", title: "Driveway & Sidewalk Edging", location: "Belton, TX" },
+        { url: "./assets/gallery/work_43.jpg", title: "Front Lawn Maintenance", location: "Copperas Cove, TX" },
+        { url: "./assets/gallery/work_42.jpg", title: "Corner Lot Razor Edging", location: "Harker Heights, TX" },
+        { url: "./assets/gallery/work_41.jpg", title: "Residential Lawn Mowing", location: "Killeen, TX" }
+      ];
+      return `
+        <div class="section-head">
+          <div>
+            <h2>Trabajos <span>Web</span></h2>
+            <p>Galería sincronizada con la página</p>
+          </div>
+          <button class="icon-circle-btn" onclick="fetchAllLiveData()">↻</button>
+        </div>
+        <div class="gallery-grid">
+          ${photos.map(p => `
+            <div class="gallery-item">
+              <img src="${escapeHtml(p.url || './assets/gallery/' + p.filename)}" alt="Trabajo" onerror="this.style.display='none'">
+              <div class="cap">${escapeHtml(p.title || 'Trabajo Real')}<br><span style="color:#4ade80;font-weight:600;">${escapeHtml(p.location || 'Killeen, TX')}</span></div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderEstimateTab() {
+      return `
+        <div class="section-head">
+          <div>
+            <h2>IA <span>Estimate</span></h2>
+            <p>Calculadora rápida con tus tarifas de nube</p>
+          </div>
+        </div>
+        <div class="panel-card">
+          <label style="font-size:11px;font-weight:700;color:#94a3b8;">Tamaño del terreno</label>
+          <select id="calcSize" class="calc-input" onchange="updateEstimate()">
+            <option value="45">Small Yard ($45)</option>
+            <option value="60" selected>Medium Yard ($60)</option>
+            <option value="85">Large Yard ($85)</option>
+            <option value="140">1+ Acre ($140)</option>
+          </select>
+          <label style="font-size:11px;display:block;margin:6px 0;"><input type="checkbox" id="addEdging" onchange="updateEstimate()"> Perimeter Edging (+$15)</label>
+          <label style="font-size:11px;display:block;margin:6px 0;"><input type="checkbox" id="addBushes" onchange="updateEstimate()"> Shrub / Bushes (+$30)</label>
+          <label style="font-size:11px;display:block;margin:6px 0;"><input type="checkbox" id="addMulch" onchange="updateEstimate()"> Mulch Installation (+$65)</label>
+          <label style="font-size:11px;display:block;margin:6px 0;"><input type="checkbox" id="addOvergrown" onchange="updateEstimate()"> Pasto muy alto (+30%)</label>
+          <div style="margin-top:12px;padding:12px;border-radius:12px;background:#0a2e19;border:1px solid rgba(34,197,94,0.4);text-align:center;">
+            <div style="font-size:10px;color:#86efac;font-weight:800;">TOTAL ESTIMADO</div>
+            <div id="calcTotal" style="font-size:28px;font-weight:900;color:#fff;">$60</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateEstimate() {
+      let total = Number(document.getElementById('calcSize').value || 60);
+      if (document.getElementById('addEdging').checked) total += 15;
+      if (document.getElementById('addBushes').checked) total += 30;
+      if (document.getElementById('addMulch').checked) total += 65;
+      if (document.getElementById('addOvergrown').checked) total *= 1.3;
+      document.getElementById('calcTotal').textContent = `$${Math.round(total)}`;
+    }
+
+    function renderPromosTab() {
+      const p = state.promo || { enabled: false, title: "Spring Lawn Special", discount: "15% OFF" };
+      return `
+        <div class="section-head">
+          <div>
+            <h2>Flash <span>Promociones</span></h2>
+            <p>Banners activos en la web</p>
+          </div>
+        </div>
+        <div class="panel-card">
+          <div style="font-size:14px;font-weight:800;margin-bottom:6px;">${escapeHtml(p.title || 'Promoción Web')}</div>
+          <div style="font-size:12px;color:#cbd5e1;">Estado actual: <b style="color:${p.enabled ? '#4ade80' : '#fbbf24'}">${p.enabled ? 'ACTIVA EN LA WEB' : 'DESACTIVADA'}</b></div>
+        </div>
+      `;
+    }
+
+    function renderSettingsTab() {
+      const cfg = state.cloudConfig || {};
+      return `
+        <div class="section-head">
+          <div>
+            <h2>Ajustes &amp; <span>Web</span></h2>
+            <p>Configuración sincronizada en la nube</p>
+          </div>
+        </div>
+        <div class="panel-card" style="font-size:12px;line-height:1.6;">
+          <div><b>App:</b> ${escapeHtml(cfg.app_name || 'Rodriguez Lawn Care')} v${escapeHtml(cfg.app_version || '2.7.0')}</div>
+          <div><b>Build:</b> ${cfg.app_build || 41}</div>
+          <div><b>WhatsApp:</b> ${escapeHtml(cfg.contact_phone || '(254) 852-8163')}</div>
+          <div><b>Webhook IA:</b> <code style="color:#4ade80;">/api/webhook/vapi</code></div>
+        </div>
+      `;
+    }
+
+    function renderApp() {
+      const container = document.getElementById('appContent');
+      if (state.activeTab === 0) container.innerHTML = renderAppointmentsTab();
+      else if (state.activeTab === 1) container.innerHTML = renderCalendarTab();
+      else if (state.activeTab === 2) container.innerHTML = renderGalleryTab();
+      else if (state.activeTab === 3) container.innerHTML = renderEstimateTab();
+      else if (state.activeTab === 4) container.innerHTML = renderPromosTab();
+      else container.innerHTML = renderSettingsTab();
+    }
+
+    function hexToSwiftRgb(hex) {
+      const clean = hex.replace('#', '');
+      const r = (parseInt(clean.slice(0, 2), 16) / 255).toFixed(2);
+      const g = (parseInt(clean.slice(2, 4), 16) / 255).toFixed(2);
+      const b = (parseInt(clean.slice(4, 6), 16) / 255).toFixed(2);
+      return `Color(red: ${r}, green: ${g}, blue: ${b})`;
+    }
+
+    function updateTheme() {
+      const primary = document.getElementById('colPrimary').value;
+      const bg = document.getElementById('colBg').value;
+      const card = document.getElementById('colCard').value;
+      const accent = document.getElementById('colAccent').value;
+      const radius = document.getElementById('rngRadius').value;
+
+      document.documentElement.style.setProperty('--brand-primary', primary);
+      document.documentElement.style.setProperty('--brand-bg', bg);
+      document.documentElement.style.setProperty('--brand-card', card);
+      document.documentElement.style.setProperty('--brand-accent', accent);
+      document.documentElement.style.setProperty('--card-radius', `${radius}px`);
+      document.getElementById('lblRadius').textContent = radius;
+
+      document.getElementById('swiftExport').textContent =
+`enum Brand {
+    static let primary = ${hexToSwiftRgb(primary)} // ${primary}
+    static let accent = ${hexToSwiftRgb(accent)} // ${accent}
+    static let background = ${hexToSwiftRgb(bg)} // ${bg}
+    static let card = ${hexToSwiftRgb(card)} // ${card}
+}`;
+    }
+
+    function copySwiftCode() {
+      navigator.clipboard.writeText(document.getElementById('swiftExport').textContent);
+      alert('Código Swift copiado al portapapeles');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    async function fetchAllLiveData() {
+      try {
+        const res = await fetch('/api/leads');
+        if (res.ok) {
+          const data = await res.json();
+          const leads = data.leads || [];
+          if (!state.firstLiveLoad && state.dataMode === 'live') {
+            leads.forEach(l => {
+              if (!state.knownLiveIds.has(l.id)) showPushBanner(l);
+            });
+          }
+          state.firstLiveLoad = false;
+          state.knownLiveIds = new Set(leads.map(l => l.id));
+          state.liveLeads = leads;
+          document.getElementById('onlineDot').style.background = 'var(--brand-primary)';
+          document.getElementById('onlineText').textContent = 'Online';
+        }
+      } catch (e) {
+        document.getElementById('onlineDot').style.background = '#ef4444';
+        document.getElementById('onlineText').textContent = 'Offline';
+      }
+
+      fetch('/api/gallery').then(r => r.ok ? r.json() : null).then(d => {
+        if (d && d.gallery) state.gallery = d.gallery;
+      }).catch(() => {});
+
+      fetch('/api/calendar').then(r => r.ok ? r.json() : null).then(d => {
+        if (d && d.calendar) state.calendar = d.calendar;
+      }).catch(() => {});
+
+      fetch('/api/cloud/config').then(r => r.ok ? r.json() : null).then(d => {
+        if (d && d.config) state.cloudConfig = d.config;
+      }).catch(() => {});
+
+      fetch('/api/promo').then(r => r.ok ? r.json() : null).then(d => {
+        if (d && d.promo) state.promo = d.promo;
+      }).catch(() => {});
+
+      fetch('/api/weather/killeen').then(r => r.ok ? r.json() : null).then(d => {
+        if (d && d.temperature !== undefined) {
+          state.weather = { temperature: d.temperature, condition: d.condition || 'Soleado' };
+        }
+      }).catch(() => {});
+
+      renderApp();
+    }
+
+    setInterval(() => {
+      const now = new Date();
+      document.getElementById('iosClock').textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      if (state.dataMode === 'live') fetchAllLiveData();
+    }, 6000);
+
+    updateTheme();
+    renderApp();
+  </script>
+</body>
+</html>
