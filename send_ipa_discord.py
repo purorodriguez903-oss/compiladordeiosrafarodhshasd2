@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 BOT_TOKEN = os.getenv("BOT_TOKEN")
-CHANNEL_ID = int(os.getenv("IPA_CHANNEL_ID", "1565299006932914176"))
+CHANNEL_ID = int(os.getenv("IPA_CHANNEL_ID", "1557277046491578379"))
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
